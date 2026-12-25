@@ -51,3 +51,7 @@ pub fn appFrame() !dvui.App.Result {
 
     return .ok;
 }
+
+test {
+    _ = @import("VmConfig.zig");
+}
