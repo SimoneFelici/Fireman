@@ -1,6 +1,6 @@
 const std = @import("std");
 const dvui = @import("dvui");
-const vm = @import("vm.zig");
+const Vm = @import("Vm.zig");
 
 pub const dvui_app: dvui.App = .{
     .config = .{ .startFn = startOptions },
@@ -32,12 +32,21 @@ pub const std_options: std.Options = .{
     .logFn = dvui.App.logFn,
 };
 
+var vms_dir: std.Io.Dir = undefined;
+var vms: []const Vm = &.{};
+
 pub fn appInit(win: *dvui.Window) !void {
     _ = win;
+    const init = dvui.App.main_init.?;
+    const arena = init.arena.allocator();
+
+    vms_dir = try Vm.openVmsDir(arena, init.io, init.environ_map);
+    vms = try Vm.list(arena, init.io, vms_dir);
 }
 
 pub fn appDeinit(win: *dvui.Window) void {
     _ = win;
+    vms_dir.close(dvui.App.main_init.?.io);
 }
 
 pub fn appFrame() !dvui.App.Result {
@@ -48,38 +57,30 @@ pub fn appFrame() !dvui.App.Result {
     });
     defer background.deinit();
 
-    dvui.label(@src(), "Fireman", .{}, .{});
+    for (vms, 0..) |vm, i| {
+        var row = dvui.box(@src(), .{ .dir = .horizontal }, .{
+            .id_extra = i,
+            .expand = .horizontal,
+        });
+        defer row.deinit();
 
-    if (dvui.button(@src(), "Start", .{}, .{})) {
-        startTestVm() catch |err| std.log.err("cannot start VM: {t}", .{err});
+        dvui.label(@src(), "{s}", .{vm.config.name}, .{ .gravity_y = 0.5 });
+
+        if (dvui.button(@src(), "Start", .{}, .{ .gravity_x = 1.0 })) {
+            startVm(vm) catch |err| {
+                std.log.err("cannot start {s}: {t}", .{ vm.folder, err });
+            };
+        }
     }
 
     return .ok;
 }
 
-fn startTestVm() !void {
-    const init = dvui.App.main_init.?;
-
-    var arena_state: std.heap.ArenaAllocator = .init(init.gpa);
-    defer arena_state.deinit();
-    const arena = arena_state.allocator();
-
-    const vms_dir = try vm.openVmsDir(arena, init.io, init.environ_map);
-    defer vms_dir.close(init.io);
-
-    vm.create(arena, init.io, vms_dir, "kali", .{
-        .name = "Kali linux x64",
-        .os = .linux,
-        .iso = "/home/blue/Downloads/kali-linux-2026.3-installer-amd64.iso",
-    }, 64) catch |err| switch (err) {
-        error.PathAlreadyExists => {},
-        else => return err,
-    };
-
-    _ = try vm.start(arena, init.io, vms_dir, "kali");
+fn startVm(vm: Vm) !void {
+    const io = dvui.App.main_init.?.io;
+    _ = try vm.start(dvui.currentWindow().arena(), io, vms_dir);
 }
 
 test {
     _ = @import("VmConfig.zig");
-    _ = @import("vm.zig");
 }
