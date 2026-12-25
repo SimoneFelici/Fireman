@@ -11,14 +11,16 @@ pub fn create(
     arena: std.mem.Allocator,
     io: std.Io,
     vms_dir: std.Io.Dir,
-    folder: []const u8,
     config: VmConfig,
     disk_gib: u32,
 ) !void {
-    try vms_dir.createDir(io, folder, .default_dir);
-    errdefer vms_dir.deleteTree(io, folder) catch {};
+    const name = config.name;
+    if (name.len == 0 or std.mem.findScalar(u8, name, '/') != null) return error.InvalidName;
 
-    const vm_dir = try vms_dir.openDir(io, folder, .{});
+    try vms_dir.createDir(io, name, .default_dir);
+    errdefer vms_dir.deleteTree(io, name) catch {};
+
+    const vm_dir = try vms_dir.openDir(io, name, .{});
     defer vm_dir.close(io);
 
     try qemu.createDisk(arena, io, vm_dir, disk_gib);

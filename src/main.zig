@@ -1,6 +1,9 @@
 const std = @import("std");
 const dvui = @import("dvui");
 const Vm = @import("Vm.zig");
+const NewVm = @import("NewVm.zig");
+
+var new_vm: NewVm = .{};
 
 pub const dvui_app: dvui.App = .{
     .config = .{ .startFn = startOptions },
@@ -42,6 +45,9 @@ pub fn appInit(win: *dvui.Window) !void {
 
     vms_dir = try Vm.openVmsDir(arena, init.io, init.environ_map);
     vms = try Vm.list(arena, init.io, vms_dir);
+
+    // https://github.com/david-vanderson/dvui/issues/717
+    dvui.ButtonWidget.defaults.padding = .{ .x = 6, .y = 7, .w = 6, .h = 5 };
 }
 
 pub fn appDeinit(win: *dvui.Window) void {
@@ -57,6 +63,8 @@ pub fn appFrame() !dvui.App.Result {
     });
     defer background.deinit();
 
+    if (dvui.button(@src(), "New VM", .{}, .{})) new_vm = .{ .open = true };
+
     for (vms, 0..) |vm, i| {
         var row = dvui.box(@src(), .{ .dir = .horizontal }, .{
             .id_extra = i,
@@ -70,6 +78,14 @@ pub fn appFrame() !dvui.App.Result {
             startVm(vm) catch |err| {
                 std.log.err("cannot start {s}: {t}", .{ vm.folder, err });
             };
+        }
+    }
+    const init = dvui.App.main_init.?;
+    if (new_vm.frame(init.io, vms_dir)) {
+        if (Vm.list(init.arena.allocator(), init.io, vms_dir)) |new_list| {
+            vms = new_list;
+        } else |err| {
+            std.log.err("cannot read VM list: {t}", .{err});
         }
     }
 
