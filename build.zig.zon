@@ -8,10 +8,6 @@
             .url = "git+https://github.com/david-vanderson/dvui?ref=main#04aa7746b356401585a8d82a1026309344adc7cd",
             .hash = "dvui-0.6.0-dev-AQFJmZ95BAHedGdkgxYisUBqZAdXCMjxn_l6CeNFPnfM",
         },
-        .known_folders = .{
-            .url = "git+https://github.com/ziglibs/known-folders?ref=master#c7a8a1974ccf8b5b022ee7f4b13fd734cdd89ae1",
-            .hash = "known_folders-0.0.0-Fy-PJiLLAABzqCdF6GWFmE36oCwioOh6Uxj4FF1Neanr",
-        },
     },
     .paths = .{
         "build.zig",

@@ -1,5 +1,6 @@
 const std = @import("std");
 const dvui = @import("dvui");
+const vm = @import("vm.zig");
 
 pub const dvui_app: dvui.App = .{
     .config = .{ .startFn = startOptions },
@@ -49,10 +50,36 @@ pub fn appFrame() !dvui.App.Result {
 
     dvui.label(@src(), "Fireman", .{}, .{});
 
+    if (dvui.button(@src(), "Start", .{}, .{})) {
+        startTestVm() catch |err| std.log.err("cannot start VM: {t}", .{err});
+    }
+
     return .ok;
+}
+
+fn startTestVm() !void {
+    const init = dvui.App.main_init.?;
+
+    var arena_state: std.heap.ArenaAllocator = .init(init.gpa);
+    defer arena_state.deinit();
+    const arena = arena_state.allocator();
+
+    const vms_dir = try vm.openVmsDir(arena, init.io, init.environ_map);
+    defer vms_dir.close(init.io);
+
+    vm.create(arena, init.io, vms_dir, "kali", .{
+        .name = "Kali linux x64",
+        .os = .linux,
+        .iso = "/home/blue/Downloads/kali-linux-2026.3-installer-amd64.iso",
+    }, 64) catch |err| switch (err) {
+        error.PathAlreadyExists => {},
+        else => return err,
+    };
+
+    _ = try vm.start(arena, init.io, vms_dir, "kali");
 }
 
 test {
     _ = @import("VmConfig.zig");
-    _ = @import("qemu.zig");
+    _ = @import("vm.zig");
 }
