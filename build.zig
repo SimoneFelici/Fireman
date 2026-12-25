@@ -4,7 +4,7 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
-    const dvui_dep = b.dependency("dvui", .{ .target = target, .optimize = optimize, .backend = .sdl3 });
+    const dvui = b.dependency("dvui", .{ .target = target, .optimize = optimize, .backend = .sdl3 });
 
     const exe = b.addExecutable(.{
         .name = "Fireman",
@@ -13,7 +13,7 @@ pub fn build(b: *std.Build) void {
             .target = target,
             .optimize = optimize,
             .imports = &.{
-                .{ .name = "dvui", .module = dvui_dep.module("dvui_sdl3") },
+                .{ .name = "dvui", .module = dvui.module("dvui_sdl3") },
             },
         }),
     });
