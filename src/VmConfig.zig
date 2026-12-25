@@ -25,11 +25,7 @@ pub fn parse(arena: std.mem.Allocator, source: [:0]const u8) !VmConfig {
     });
 }
 
-pub fn write(config: VmConfig, writer: *std.Io.Writer) !void {
-    try std.zon.stringify.serialize(config, .{}, writer);
-}
-
-/// Read config from the VM folder.
+/// Read config from the VM folder
 pub fn load(arena: std.mem.Allocator, io: std.Io, vm_dir: std.Io.Dir) !VmConfig {
     const source = try vm_dir.readFileAllocOptions(io, file_name, arena, .unlimited, .of(u8), 0);
     return parse(arena, source);
@@ -42,7 +38,7 @@ pub fn save(config: VmConfig, io: std.Io, vm_dir: std.Io.Dir) !void {
 
     var buffer: [1024]u8 = undefined;
     var file_writer = atomic_file.file.writer(io, &buffer);
-    try config.write(&file_writer.interface);
+    try std.zon.stringify.serialize(config, .{}, &file_writer.interface);
     try file_writer.interface.flush();
 
     try atomic_file.replace(io);

@@ -54,4 +54,5 @@ pub fn appFrame() !dvui.App.Result {
 
 test {
     _ = @import("VmConfig.zig");
+    _ = @import("qemu.zig");
 }
